@@ -9,41 +9,27 @@ struct ContentView: View {
     @State private var tab = 0
 
     var body: some View {
-        // 🔴S7.9 标配（2026-11-28 健哥令）：左右滑切换页面——.page 翻页样式+自绘底部导航条（NotaryTrack f88d42d 范本）
-        VStack(spacing: 0) {
-            TabView(selection: $tab) {
-                RecordView().tag(0)
-                CollectionView().tag(1)
-                SpotsView().tag(2)
-                LegacyView().tag(3)
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-
-            HStack(spacing: 0) {
-                tabBarButton(icon: "camera.fill", label: "记录", idx: 0)
-                tabBarButton(icon: "square.grid.2x2.fill", label: "图鉴", idx: 1)
-                tabBarButton(icon: "mappin.and.ellipse", label: "钓点", idx: 2)
-                tabBarButton(icon: "arrow.triangle.branch", label: "传承", idx: 3)
-            }
-            .padding(.top, 6)
-            .padding(.bottom, 2)
-            .background(.bar)
+        // 🔴2026-12-01 换标准 TabView（健哥拍板）：原 .page 翻页样式四页同时挂载+共用
+        // @EnvironmentObject store+每页各嵌 NavigationStack——任一页改数据隔壁页导航栏重建，撞
+        // UIKit 断言 "top item belongs to a different navigation bar"（NotaryTrack 崩溃八轮破案，
+        // 换标准 TabView 真机验证通过 dbae074）。标准 TabView 只渲染当前页=不重建。
+        // 代价：左右滑手势没了（11-28 标配作废，SOP S7.9#1 已改）
+        TabView(selection: $tab) {
+            RecordView()
+                .tag(0)
+                .tabItem { Label("记录", systemImage: "camera.fill") }
+            CollectionView()
+                .tag(1)
+                .tabItem { Label("图鉴", systemImage: "square.grid.2x2.fill") }
+            SpotsView()
+                .tag(2)
+                .tabItem { Label("钓点", systemImage: "mappin.and.ellipse") }
+            LegacyView()
+                .tag(3)
+                .tabItem { Label("传承", systemImage: "arrow.triangle.branch") }
         }
+        .tint(.blue)   // 选中色=App 主色（原自绘导航条的 blue 平移）
         .environmentObject(weather)
-    }
-
-    /// 🔴S7.9 标配：自绘底部导航按钮（滑动切页配对件）
-    private func tabBarButton(icon: String, label: String, idx: Int) -> some View {
-        Button {
-            withAnimation { tab = idx }
-        } label: {
-            VStack(spacing: 2) {
-                Image(systemName: icon).font(.system(size: 20))
-                Text(label).font(.caption2)
-            }
-            .frame(maxWidth: .infinity)
-            .foregroundColor(tab == idx ? .blue : .secondary)
-        }
     }
 }
 
